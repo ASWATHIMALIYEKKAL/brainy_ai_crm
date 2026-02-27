@@ -1,0 +1,54 @@
+version: '3.9'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: brainyworks_mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: brainyworks
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "27017:27017"
+    networks:
+      - brainyworks
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: brainyworks_backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      MONGODB_URL: mongodb://mongodb:27017
+    depends_on:
+      - mongodb
+    ports:
+      - "8000:8000"
+    networks:
+      - brainyworks
+    volumes:
+      - ./backend:/app
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: brainyworks_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+    networks:
+      - brainyworks
+
+volumes:
+  mongo_data:
+
+networks:
+  brainyworks:
+    driver: bridge
